@@ -1,0 +1,299 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "report_id",
+  "farm_key",
+  "farm",
+  "report_date",
+  "farm_name",
+  "reporter_name",
+  "section_break_livestock",
+  "livestock",
+  "total_livestock",
+  "section_break_events",
+  "births",
+  "mortality",
+  "sold",
+  "culled",
+  "section_break_totals",
+  "total_births",
+  "total_mortality",
+  "total_sold",
+  "total_culled",
+  "total_feed_used",
+  "total_feed_balance",
+  "section_break_feeds",
+  "feeds",
+  "section_break_metadata",
+  "updated_at",
+  "server_updated_at",
+  "validated_at",
+  "validation_status",
+  "validation_version",
+  "source",
+  "payload_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "read_only": 1,
+   "description": "Human-readable summary shown in Desk list views (maintained automatically)."
+  },
+  {
+   "fieldname": "report_id",
+   "fieldtype": "Data",
+   "label": "Report ID",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 0,
+   "description": "Stable opaque report id (FR-...); also the Frappe document name. Derived deterministically from farm key + report date; reports are created by the API."
+  },
+  {
+   "fieldname": "farm_key",
+   "fieldtype": "Data",
+   "label": "Farm Key",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Farm capability key FRM-XXXX-XXXX-XXXX (normalized uppercase). Lookup/identity key for the simple-app API."
+  },
+  {
+   "fieldname": "farm",
+   "fieldtype": "Link",
+   "label": "Farm",
+   "options": "Farma Farm",
+   "read_only": 1,
+   "search_index": 1,
+   "description": "Farma Farm auto-provisioned from the farm key (looked up by code = farm_key)."
+  },
+  {
+   "fieldname": "report_date",
+   "fieldtype": "Date",
+   "label": "Report Date",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "farm_name",
+   "fieldtype": "Data",
+   "label": "Farm Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reporter_name",
+   "fieldtype": "Data",
+   "label": "Reporter Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_break_livestock",
+   "fieldtype": "Section Break",
+   "label": "Livestock"
+  },
+  {
+   "fieldname": "livestock",
+   "fieldtype": "Table",
+   "label": "Livestock Rows",
+   "options": "Farma Daily Report Livestock",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total_livestock",
+   "fieldtype": "Int",
+   "label": "Total Livestock",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Server-computed sum of livestock counts."
+  },
+  {
+   "fieldname": "section_break_events",
+   "fieldtype": "Section Break",
+   "label": "Events"
+  },
+  {
+   "fieldname": "births",
+   "fieldtype": "Int",
+   "label": "Births",
+   "default": "0"
+  },
+  {
+   "fieldname": "mortality",
+   "fieldtype": "Int",
+   "label": "Mortality",
+   "default": "0"
+  },
+  {
+   "fieldname": "sold",
+   "fieldtype": "Int",
+   "label": "Sold",
+   "default": "0"
+  },
+  {
+   "fieldname": "culled",
+   "fieldtype": "Int",
+   "label": "Culled",
+   "default": "0"
+  },
+  {
+   "fieldname": "section_break_totals",
+   "fieldtype": "Section Break",
+   "label": "Server-computed Totals"
+  },
+  {
+   "fieldname": "total_births",
+   "fieldtype": "Int",
+   "label": "Total Births",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_mortality",
+   "fieldtype": "Int",
+   "label": "Total Mortality",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_sold",
+   "fieldtype": "Int",
+   "label": "Total Sold",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_culled",
+   "fieldtype": "Int",
+   "label": "Total Culled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_feed_used",
+   "fieldtype": "Float",
+   "label": "Total Feed Used",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_feed_balance",
+   "fieldtype": "Float",
+   "label": "Total Feed Balance",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_feeds",
+   "fieldtype": "Section Break",
+   "label": "Feeds"
+  },
+  {
+   "fieldname": "feeds",
+   "fieldtype": "Table",
+   "label": "Feed Rows",
+   "options": "Farma Daily Report Feed",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_metadata",
+   "fieldtype": "Section Break",
+   "label": "Sync & Validation Metadata"
+  },
+  {
+   "fieldname": "updated_at",
+   "fieldtype": "Long Int",
+   "label": "Client Updated At",
+   "read_only": 1,
+   "search_index": 1,
+   "description": "Winning client edit timestamp (epoch milliseconds UTC). Server rejects older writes as stale."
+  },
+  {
+   "fieldname": "server_updated_at",
+   "fieldtype": "Long Int",
+   "label": "Server Updated At",
+   "read_only": 1,
+   "description": "When the server last accepted/wrote this report (epoch milliseconds UTC)."
+  },
+  {
+   "fieldname": "validated_at",
+   "fieldtype": "Long Int",
+   "label": "Validated At",
+   "read_only": 1,
+   "description": "When the server last validated this report (epoch milliseconds UTC)."
+  },
+  {
+   "fieldname": "validation_status",
+   "fieldtype": "Select",
+   "label": "Validation Status",
+   "options": "valid",
+   "default": "valid",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "validation_version",
+   "fieldtype": "Int",
+   "label": "Validation Version",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "label": "Source",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "simple-app for API writes, desk for Desk-created/edited rows."
+  },
+  {
+   "fieldname": "payload_json",
+   "fieldtype": "Long Text",
+   "label": "Canonical Report (JSON)",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Canonical report snapshot maintained automatically; pull rebuilds from structured columns/child rows."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Farma",
+ "name": "Farma Daily Report",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "report_date",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "field:report_id",
+ "naming_rule": "By fieldname",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "report_id,farm_key,farm_name,reporter_name"
+}

@@ -6,6 +6,8 @@
 Endpoints (all under ``/api/method/farma.api.<name>``)::
 
     ping             GET|POST  guest allowed; returns app version + release metadata
+    daily_report_save POST     guest allowed; validate + store one simple daily report
+    daily_report_pull POST     guest allowed; all stored reports for a farm key
     join_farm        POST      join a farm by code as Worker
     sync_push        POST      push up to 100 dirty records (farm first on first push)
     sync_pull        POST      full farm snapshot for a member
@@ -17,6 +19,15 @@ Endpoints (all under ``/api/method/farma.api.<name>``)::
 Auth: Frappe's standard token auth (``Authorization: token <api_key>:<api_secret>``).
 All arguments arrive as form-urlencoded strings (JSON values are JSON strings);
 the sync engine parses them defensively, including double-encoded JSON.
+
+The two ``daily_report_*`` endpoints are the v0.2 simple-app surface: they are
+guest-accessible and authenticate only by the high-entropy ``farm_key``
+capability (no Frappe token, no Frappe user, no member row).  Their contract is
+``docs/REPORT_SYNC_CONTRACT.md``; domain validation and stale conflicts return
+structured ``message`` objects with HTTP 200 (never raw validation exceptions).
+Storage is ``Farma Daily Report`` + ``Farma Daily Report Livestock`` /
+``Farma Daily Report Feed``; a ``Farma Farm`` is auto-provisioned on the first
+valid save for an unknown key.  Existing v0.1 endpoints above are unchanged.
 
 The contract itself is documented in ``docs/SYNC_CONTRACT.md`` at the repo root;
 see ``README.md`` for install, credentials, roles and the ERPNext bridge.  The
@@ -30,6 +41,11 @@ import frappe
 
 from farma import __version__
 from farma.erpnext_bridge import bridge_for_push, bridge_for_retry
+from farma.report_engine import (
+    daily_report_pull as _daily_report_pull_impl,
+    daily_report_save as _daily_report_save_impl,
+)
+from farma.report_repository import FrappeReportRepository
 from farma.sync_engine import (
 	BadRequest,
 	FarmNotFound,
@@ -111,6 +127,42 @@ def ping():
 		"apk_url": settings.get("apk_url") or "",
 		"release_notes": settings.get("release_notes") or "",
 	}
+
+
+# ---------------------------------------------------------------------------
+# v0.2 simple daily-report endpoints (guest-accessible, farm_key capability)
+# ---------------------------------------------------------------------------
+
+
+@frappe.whitelist(allow_guest=True)
+def daily_report_save(farm_key=None, report=None):
+    """Validate and upsert one daily report for a farm key; no token required.
+
+    Returns the contract envelope in ``message`` (HTTP 200 for domain results):
+
+    * accepted: ``{"accepted": true, "report": {...canonical...}, "server_time_ms": ...}``
+    * invalid:  ``{"accepted": false, "reason": "invalid", "errors": [...], "server_time_ms": ...}``
+    * stale:    ``{"accepted": false, "reason": "stale", "report": {...stored...}, "errors": [], ...}``
+
+    ``report`` is the JSON object encoded as a string (form-urlencoded).  A
+    valid save for an unknown farm key auto-provisions the ``Farma Farm``
+    (``code = farm_key``) and stores the report; rejected/stale writes never
+    modify stored data and never create a farm.  No Frappe user is created.
+    Message/payload validation and stale conflicts never raise raw exceptions.
+    """
+    return _daily_report_save_impl(FrappeReportRepository(), farm_key, report)
+
+
+@frappe.whitelist(allow_guest=True)
+def daily_report_pull(farm_key=None):
+    """Return every stored report for a farm key, sorted by report_date ascending.
+
+    ``message`` is ``{"found": true, "farm_key": ..., "farm_name": ...,
+    "reports": [...], "server_time_ms": ...}``; invalid keys/unknown farms
+    return ``{"found": false, "reports": [], "error": "...", ...}`` with HTTP
+    200.  Reports are rebuilt from the structured DocType columns/child rows.
+    """
+    return _daily_report_pull_impl(FrappeReportRepository(), farm_key)
 
 
 # ---------------------------------------------------------------------------

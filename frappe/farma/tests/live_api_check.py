@@ -93,7 +93,7 @@ class Client:
 	def call(self, path: str, params: dict | None = None, auth: tuple[str, str] | None = None, get: bool = False):
 		url = f"{self.base}/api/method/farma.api.{path}"
 		data = None
-		headers = {"Accept": "application/json", "User-Agent": "Farma-LiveCheck/0.1.0"}
+		headers = {"Accept": "application/json", "User-Agent": "Farma-LiveCheck/0.2.0"}
 		if get:
 			if params:
 				url += "?" + urllib.parse.urlencode(params)
@@ -202,7 +202,7 @@ def run(url: str, owner, worker, outsider) -> int:
 		set(message.keys()) == {"app", "version", "release_url", "apk_url", "release_notes"},
 		message,
 	)
-	check("ping: app=farma version=0.1.0", message.get("app") == "farma" and message.get("version") == "0.1.0", message)
+	check("ping: app=farma version=0.2.0", message.get("app") == "farma" and message.get("version") == "0.2.0", message)
 
 	# -- 2. auth is required for non-ping endpoints -----------------------
 	status, body = client.call("sync_pull", {"farm_code": code})

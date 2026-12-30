@@ -417,6 +417,257 @@ HEADER = """# Copyright (c) 2026, Farma and contributors
 """
 
 
+# ---------------------------------------------------------------------------
+# v0.2 simple daily report storage (Farma Daily Report + 2 child tables)
+# ---------------------------------------------------------------------------
+
+REPORT_LIVESTOCK_FIELDS = [
+    {"fieldname": "species", "fieldtype": "Data", "label": "Species", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "count", "fieldtype": "Int", "label": "Count", "default": "0", "in_list_view": 1},
+]
+
+REPORT_FEED_FIELDS = [
+    {"fieldname": "feed_name", "fieldtype": "Data", "label": "Feed Name", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "balance", "fieldtype": "Float", "label": "Balance", "precision": "2", "default": "0", "in_list_view": 1},
+    {"fieldname": "used_today", "fieldtype": "Float", "label": "Used Today", "precision": "2", "default": "0", "in_list_view": 1},
+]
+
+REPORT_FIELDS = [
+    {"fieldname": "title", "fieldtype": "Data", "label": "Title", "read_only": 1,
+     "description": "Human-readable summary shown in Desk list views (maintained automatically)."},
+    {"fieldname": "report_id", "fieldtype": "Data", "label": "Report ID", "unique": 1, "reqd": 1, "read_only": 1,
+     "in_list_view": 0,
+     "description": "Stable opaque report id (FR-...); also the Frappe document name. Derived deterministically from farm key + report date; reports are created by the API."},
+    {"fieldname": "farm_key", "fieldtype": "Data", "label": "Farm Key", "reqd": 1, "read_only": 1,
+     "in_list_view": 1, "in_standard_filter": 1, "search_index": 1,
+     "description": "Farm capability key FRM-XXXX-XXXX-XXXX (normalized uppercase). Lookup/identity key for the simple-app API."},
+    {"fieldname": "farm", "fieldtype": "Link", "label": "Farm", "options": "Farma Farm", "read_only": 1,
+     "search_index": 1,
+     "description": "Farma Farm auto-provisioned from the farm key (looked up by code = farm_key)."},
+    {"fieldname": "report_date", "fieldtype": "Date", "label": "Report Date", "reqd": 1, "read_only": 1,
+     "in_list_view": 1, "in_standard_filter": 1, "search_index": 1},
+    {"fieldname": "farm_name", "fieldtype": "Data", "label": "Farm Name", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "reporter_name", "fieldtype": "Data", "label": "Reporter Name", "in_list_view": 1},
+    {"fieldname": "section_break_livestock", "fieldtype": "Section Break", "label": "Livestock"},
+    {"fieldname": "livestock", "fieldtype": "Table", "label": "Livestock Rows", "options": "Farma Daily Report Livestock",
+     "reqd": 1},
+    {"fieldname": "total_livestock", "fieldtype": "Int", "label": "Total Livestock", "read_only": 1, "in_list_view": 1,
+     "description": "Server-computed sum of livestock counts."},
+    {"fieldname": "section_break_events", "fieldtype": "Section Break", "label": "Events"},
+    {"fieldname": "births", "fieldtype": "Int", "label": "Births", "default": "0"},
+    {"fieldname": "mortality", "fieldtype": "Int", "label": "Mortality", "default": "0"},
+    {"fieldname": "sold", "fieldtype": "Int", "label": "Sold", "default": "0"},
+    {"fieldname": "culled", "fieldtype": "Int", "label": "Culled", "default": "0"},
+    {"fieldname": "section_break_totals", "fieldtype": "Section Break", "label": "Server-computed Totals"},
+    {"fieldname": "total_births", "fieldtype": "Int", "label": "Total Births", "read_only": 1},
+    {"fieldname": "total_mortality", "fieldtype": "Int", "label": "Total Mortality", "read_only": 1},
+    {"fieldname": "total_sold", "fieldtype": "Int", "label": "Total Sold", "read_only": 1},
+    {"fieldname": "total_culled", "fieldtype": "Int", "label": "Total Culled", "read_only": 1},
+    {"fieldname": "total_feed_used", "fieldtype": "Float", "label": "Total Feed Used", "precision": "2", "read_only": 1},
+    {"fieldname": "total_feed_balance", "fieldtype": "Float", "label": "Total Feed Balance", "precision": "2", "read_only": 1},
+    {"fieldname": "section_break_feeds", "fieldtype": "Section Break", "label": "Feeds"},
+    {"fieldname": "feeds", "fieldtype": "Table", "label": "Feed Rows", "options": "Farma Daily Report Feed", "reqd": 1},
+    {"fieldname": "section_break_metadata", "fieldtype": "Section Break", "label": "Sync & Validation Metadata"},
+    {"fieldname": "updated_at", "fieldtype": "Long Int", "label": "Client Updated At", "read_only": 1, "search_index": 1,
+     "description": "Winning client edit timestamp (epoch milliseconds UTC). Server rejects older writes as stale."},
+    {"fieldname": "server_updated_at", "fieldtype": "Long Int", "label": "Server Updated At", "read_only": 1,
+     "description": "When the server last accepted/wrote this report (epoch milliseconds UTC)."},
+    {"fieldname": "validated_at", "fieldtype": "Long Int", "label": "Validated At", "read_only": 1,
+     "description": "When the server last validated this report (epoch milliseconds UTC)."},
+    {"fieldname": "validation_status", "fieldtype": "Select", "label": "Validation Status", "options": "valid",
+     "default": "valid", "read_only": 1, "in_standard_filter": 1},
+    {"fieldname": "validation_version", "fieldtype": "Int", "label": "Validation Version", "default": "1", "read_only": 1},
+    {"fieldname": "source", "fieldtype": "Data", "label": "Source", "read_only": 1, "in_standard_filter": 1,
+     "description": "simple-app for API writes, desk for Desk-created/edited rows."},
+    {"fieldname": "payload_json", "fieldtype": "Long Text", "label": "Canonical Report (JSON)", "read_only": 1,
+     "hidden": 1, "no_copy": 1,
+     "description": "Canonical report snapshot maintained automatically; pull rebuilds from structured columns/child rows."},
+]
+
+REPORT_CONTROLLER = (
+    HEADER
+    + '\n'
+    + r'''"""Farma Daily Report controller (v0.2 simple-app daily reports).
+
+The simple-app API writes reports with ``flags.from_report_save`` after full
+validation; this controller still recomputes server-side totals, the Desk
+title and the canonical ``payload_json`` snapshot so Desk edits and scripts
+cannot corrupt them.  Reports are created by the API (one per farm key + date);
+Desk access is for administrators to view/query and correct data.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+
+from frappe.model.document import Document
+
+from farma.report_schema import (
+	VALIDATION_STATUS,
+	VALIDATION_VERSION,
+	canonical_number,
+	canonical_report,
+	compute_totals,
+)
+
+
+def _date_str(value) -> str:
+	if value is None:
+		return ""
+	if hasattr(value, "isoformat"):
+		return value.isoformat()
+	return str(value)
+
+
+class FarmaDailyReport(Document):
+	"""Farma Daily Report — one current daily report per farm key + report date."""
+
+	def _rows(self):
+		livestock = [
+			{"species": (row.species or "").strip(), "count": int(row.count or 0)}
+			for row in (self.livestock or [])
+		]
+		feeds = [
+			{
+				"name": (row.feed_name or "").strip(),
+				"balance": canonical_number(row.balance),
+				"used_today": canonical_number(row.used_today),
+			}
+			for row in (self.feeds or [])
+		]
+		return livestock, feeds
+
+	def _refresh_derived(self, livestock, feeds, events, totals) -> None:
+		"""Recompute totals/title/payload_json (server-owned derived data)."""
+		self.total_livestock = totals["livestock"]
+		self.total_births = totals["births"]
+		self.total_mortality = totals["mortality"]
+		self.total_sold = totals["sold"]
+		self.total_culled = totals["culled"]
+		self.total_feed_used = totals["feed_used"]
+		self.total_feed_balance = totals["feed_balance"]
+		self.title = f"{_date_str(self.report_date)} · {self.farm_name or ''}".strip(" ·")[:140]
+		self.payload_json = json.dumps(
+			canonical_report(
+				report_id=self.report_id or self.name or "",
+				farm_key=self.farm_key or "",
+				report_date=_date_str(self.report_date),
+				farm_name=self.farm_name or "",
+				reporter_name=self.reporter_name or "",
+				livestock=livestock,
+				events=events,
+				feeds=feeds,
+				totals=totals,
+				updated_at=int(self.updated_at or 0),
+				server_updated_at=int(self.server_updated_at or 0),
+				validated_at=int(self.validated_at or 0),
+				validation_status=self.validation_status or VALIDATION_STATUS,
+				validation_version=int(self.validation_version or VALIDATION_VERSION),
+			),
+			ensure_ascii=False,
+			separators=(",", ":"),
+		)
+
+	def validate(self):
+		if self.report_id:
+			self.report_id = str(self.report_id).strip()
+		if self.farm_key:
+			self.farm_key = str(self.farm_key).strip().upper()
+		if self.report_date and hasattr(self.report_date, "isoformat"):
+			self.report_date = self.report_date.isoformat()
+		livestock, feeds = self._rows()
+		events = {
+			"births": int(self.births or 0),
+			"mortality": int(self.mortality or 0),
+			"sold": int(self.sold or 0),
+			"culled": int(self.culled or 0),
+		}
+		totals = compute_totals(livestock, events, feeds)
+
+		if getattr(self.flags, "from_report_save", False):
+			# API write: identity, timestamps, validation metadata and source were
+			# set by the report repository from already-validated input.
+			self._refresh_derived(livestock, feeds, events, totals)
+			return
+
+		# Desk / script write: keep metadata + canonical snapshot consistent.
+		now = int(time.time() * 1000)
+		if not self.source:
+			self.source = "desk"
+		if not self.validation_status:
+			self.validation_status = VALIDATION_STATUS
+		if not self.validation_version:
+			self.validation_version = VALIDATION_VERSION
+		if not self.updated_at:
+			self.updated_at = now
+		if self.is_new() or not self.validated_at:
+			self.validated_at = now
+		self.server_updated_at = now
+		self._refresh_derived(livestock, feeds, events, totals)
+'''
+)
+
+
+def child_doctype_json(name: str, fields: list[dict]) -> dict:
+    return {
+        "actions": [],
+        "allow_rename": 0,
+        "creation": CREATED,
+        "doctype": "DocType",
+        "editable_grid": 1,
+        "engine": "InnoDB",
+        "field_order": [f["fieldname"] for f in fields],
+        "fields": fields,
+        "index_web_pages_for_search": 0,
+        "istable": 1,
+        "links": [],
+        "modified": MODIFIED,
+        "modified_by": "Administrator",
+        "module": "Farma",
+        "name": name,
+        "owner": "Administrator",
+        "permissions": [],
+        "sort_field": "modified",
+        "sort_order": "DESC",
+        "states": [],
+    }
+
+
+def write_report_doctypes() -> list[str]:
+    """Write the v0.2 Farma Daily Report parent + child DocTypes."""
+    written: list[str] = []
+
+    for name, fields, cls in (
+        ("Farma Daily Report Livestock", REPORT_LIVESTOCK_FIELDS, "FarmaDailyReportLivestock"),
+        ("Farma Daily Report Feed", REPORT_FEED_FIELDS, "FarmaDailyReportFeed"),
+    ):
+        controller = (
+            HEADER
+            + "\nfrom frappe.model.document import Document\n\n\n"
+            + f"class {cls}(Document):\n"
+            + f'\t"""Child row of ``Farma Daily Report`` ({name})."""\n\n'
+            + "\tpass\n"
+        )
+        write_doctype(name, child_doctype_json(name, fields), controller)
+        written.append(name)
+
+    report_doc = build_doctype_json(
+        "Farma Daily Report",
+        [dict(field) for field in REPORT_FIELDS],
+        permissions=full_permissions(),
+        title_field="title",
+        search_fields="report_id,farm_key,farm_name,reporter_name",
+        sort_field="report_date",
+        sort_order="DESC",
+    )
+    report_doc["autoname"] = "field:report_id"
+    report_doc["naming_rule"] = "By fieldname"
+    write_doctype("Farma Daily Report", report_doc, REPORT_CONTROLLER)
+    written.append("Farma Daily Report")
+    return written
+
+
 def main() -> None:
     generated: list[str] = []
     for entity in ENTITY_ORDER:
@@ -514,6 +765,9 @@ def main() -> None:
     )
     write_doctype("Farma Bridge Log", log_doc, log_controller)
     generated.append("Farma Bridge Log")
+
+    # v0.2 simple daily report storage
+    generated.extend(write_report_doctypes())
 
     print(f"Generated {len(generated)} DocTypes in {DOCTYPE_DIR}:")
     for name in generated:
