@@ -6,8 +6,8 @@ Farma is free and open source under **GPL-3.0**. The Android app is in [`android
 
 > **Release status — v0.1.0 (offline MVP)**
 > - **Android app:** signed release APK published on [GitHub Releases](https://github.com/dawoodjee/farma/releases/latest) as `farma-android.apk`.
-> - **Frappe v16 backend:** source included and verified against a throwaway local bench (Frappe 16.69.1): 92 unit tests and 76 live HTTP API checks pass.
-> - **Not yet live:** the backend is not yet deployed to `farma.bantoo.app` on the `dev` host, and Android-to-Frappe sync has not yet been run end-to-end on a phone. Keep using Farma offline-first; connecting/joining is the next release step. See [Frappe backend](#frappe-v16-backend) and [`frappe/VERIFICATION.md`](frappe/VERIFICATION.md).
+> - **Frappe v16 backend:** source included and verified against a throwaway local bench (Frappe 16.69.1): 92 unit tests and 76 live HTTP API checks pass. It is installed on the `bench-casa` bench for `farma.bantoo.app` on the remote host, and Android → Frappe sync was verified **end-to-end against that bench** from the emulator (test farm pushed; server API pull confirmed records and Owner role).
+> - **Public URL caveat — one routing decision needed:** the public `https://farma.bantoo.app` domain is currently served from a **different bench** than the one where Farma was installed, and that other bench does not have Farma (and has an unrelated environment issue). The public domain therefore still answers “App farma is not installed”. I did not change nginx or that bench. See [Sync deployment status](#sync-deployment-status-2026-12-30) and the handoff notes for the two safe options.
 
 ---
 
@@ -36,7 +36,7 @@ Farma is free and open source under **GPL-3.0**. The Android app is in [`android
 - **Weigh-ins & samples:** average weight, number weighed, comparison with the previous weigh-in of the same group, feed/other samples, notes and photos.
 - **Daily report built for WhatsApp:** the familiar sections — `LIVESTOCK COUNT`, `FEED BALANCE`, `FEED BAGS USED TODAY` — plus farm name, clean whole numbers, explicit zeros for every feed item, an optional `ATTENTION` block (low stock, due/overdue activities, follow-ups, withdrawals) and an optional "Recorded with Farma" signature. Copy or share via WhatsApp; Android's share sheet is used when WhatsApp is not installed or chosen.
 - **Photos:** camera capture stored in app-private storage and attached to stock items, feeds, events, treatments and samples. Photos stay on the phone in v0.1.0; binary photo sync to Frappe is a later release.
-- **Frappe connection (experimental in this release):** enter server address, API key and API secret in Settings; first sync creates the farm on Frappe and makes you Owner. Join a team with a farm code plus your own API credentials. The server API is verified locally (see below); it is not yet deployed on the live host.
+- **Frappe connection (experimental in this release):** enter server address, API key and API secret in Settings; first sync creates the farm on Frappe and makes you Owner. Join a team with a farm code plus your own API credentials. The server side works on `bench-casa`; the public `farma.bantoo.app` routing still needs resolving before this is live for everyone (see [Sync deployment status](#sync-deployment-status-2026-12-30)).
 - **Roles in the app:** Owner, Manager, Worker and Viewer. Owner/Manager can change farm settings and invite; Viewer is read-only. Roles are changed in Frappe Desk.
 - **Built-in updater:** version check, download progress, same-signer verification, Android installer hand-off and an "Open release page" fallback. No loose scripts are needed for updates.
 - **Sample farm:** Home → **Try the sample farm** (or add a sample account from Team & accounts). Its numbers recreate the original example daily report, with a clearly labelled sample ration, medicine, follow-up and routine data.
@@ -158,7 +158,12 @@ The release APK produced for v0.1.0:
 - install of the signed release APK and first launch; onboarding; sample farm; new local farm; account sheet; switch/add account flow.
 - sample daily report text via the real UI (Pig 649, Goat 9, Sheep 35, V.chicken 4, Ducks 36, Geese 9, Guineafowl 4; Culled 2; all five feed balances 0; used 4/30/1/1/0.5; attention block; signature).
 - feed entry with the compact "who and what" summary, +/− stepper and presets; stock goes negative and is flagged; new-farm quick-add common feeds; Stock list and item ledger; adding an activity as done with next occurrence; opening follow-up treatment; WhatsApp share fallback to Android's chooser; built-in updater manifest check, signature-mismatch rejection, successful same-signer download and Android installer prompt.
+- **Android → Frappe sync (remote `bench-casa`):** from Settings → Frappe sync on the emulator (through a temporary SSH-forwarded host-header proxy to the remote site), the test farm connected, first sync created the farm on Frappe as Owner, UI showed “Synced 9 up, 7 down”, and a server-side `sync_pull` confirmed the farm plus 5 feed items, the 20-pig group, the feeding (0.5 Weaner) and the matching stock move. The Android sync path and the backend are compatible end-to-end; only public routing remains.
 - No Android crash was observed after the database index fix; the release build's R8 shrinking did not break the exercised flows.
+
+### Release APK installed on the owner's phone
+
+The same signed `farma-android.apk` was installed over wireless ADB on the owner's Samsung SM-G991B (Android 15). Android reported `Success`, the package is present as `app.farma.android` versionName `0.1.0`/versionCode `1`, and `MainActivity` launched with no crash in logcat. The phone screen was off during verification, so no acceptance/screenshot was taken on the phone; the app is ready at its welcome/onboarding screen.
 
 ---
 
@@ -173,9 +178,17 @@ The installable app is [`frappe/`](frappe/), not the monorepo root. Its README c
 - Desk edit → changed timestamp/payload → pull; stock move edits refused;
 - ERPNext bridge enabled while ERPNext is **not** installed: sync still succeeds and the failure is logged.
 
-**Not yet verified:** remote `dev` host (`~/bench-casa`, site `farma.bantoo.app`) deployment; Android-to-Frappe sync end-to-end; ERPNext mirroring writes (ERPNext was not installed on the test bench); other Frappe patch versions/Postgres/multi-worker load.
+**Also verified after the local bench:** deployment to the remote `dev` host's `bench-casa` site (`farma.bantoo.app`): `bench pip install`, `install-app`, `migrate`, `bench restart`, 14 Farma DocTypes present, and internal `ping` works. End-to-end Android sync verified against that remote site from the emulator (see above).
 
-All configuration lives in **Farma Settings / the app**, not in bench config files. Install summary for the remote host (the app is not yet installed there):
+**Not yet verified:** public access via `https://farma.bantoo.app` (routing goes to bench-e, which lacks Farma — see below); Join-a-team worker sync from the app (backend join/permission checks passed in local live HTTP tests); sync from a physical phone; icon/photo upload; ERPNext mirroring writes (ERPNext was not installed on the test bench); other Frappe patch versions/Postgres/multi-worker load.
+
+### Sync deployment status (2026-12-30)
+
+- **Installed on `bench-casa`:** the Farma app, its DocTypes and `farma 0.1.0` are installed for site `farma.bantoo.app`; the bench's own web listener answers the Farma `ping` and sync API correctly. A backup of the original `sites/apps.txt` was made before registering the app.
+- **Public `https://farma.bantoo.app` still answers “App farma is not installed”:** nginx serves that hostname from a different bench, which does not have Farma installed, and whose CLI currently fails on a missing `erpnext` app. I did not touch that bench or nginx. Safe options: (1) point the domain at the bench where Farma is already installed; or (2) repair the other bench's environment and install Farma there.
+- **Test data for the E2E check:** a dedicated Farma test user and one “Mwamba Piggery” farm (20 pigs, 5 feed items, one feeding/stock movement) were created on the installed bench. API keys are not committed. They can be removed from Desk after public sync is confirmed; ask for the handoff details if needed.
+
+All configuration lives in **Farma Settings / the app**, not in bench config files. Install summary for the remote host (already executed on `bench-casa`; never run this against `bench-e` until its env is fixed):
 
 ```bash
 ssh dev
@@ -203,7 +216,7 @@ Then in Desk: create/enable users, generate API keys/secrets (API Access), and s
 
 ### Roadmap
 
-1. **Now / v0.1.x:** deploy the Frappe app to `farma.bantoo.app`, run end-to-end sync on a phone, then publish a small patch if needed; fix field feedback; export/restore; read-aloud/local-language experiments; FEED CHECK report; binary photo upload.
+1. **Now / v0.1.x:** resolve the public routing decision (nginx → bench-casa, or repair bench-e and install Farma there); run sync from the physical phone; fix field feedback; export/restore; read-aloud/local-language experiments; FEED CHECK report; binary photo upload.
 2. **Next:** poultry/crops production templates; ERPNext bridge verification with ERPNext installed; richer web portal on Frappe; optional public farm pages; reusable custom templates; iOS.
 3. **Later:** co-operatives and extension-officer service accounts, leaderboards, rations/template marketplace-style sharing.
 
