@@ -1,0 +1,93 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_release",
+  "release_url",
+  "apk_url",
+  "release_notes",
+  "section_break_erpnext",
+  "erpnext_bridge_enabled",
+  "erpnext_company",
+  "erpnext_item_group"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_release",
+   "fieldtype": "Section Break",
+   "label": "App Update (returned by farma.api.ping)"
+  },
+  {
+   "fieldname": "release_url",
+   "fieldtype": "Data",
+   "label": "Release URL",
+   "description": "Optional. Leave blank to let the Android app use its built-in default."
+  },
+  {
+   "fieldname": "apk_url",
+   "fieldtype": "Data",
+   "label": "APK URL",
+   "description": "Optional. Direct download URL for the Android APK."
+  },
+  {
+   "fieldname": "release_notes",
+   "fieldtype": "Small Text",
+   "label": "Release Notes",
+   "description": "Optional. Shown to users before updating."
+  },
+  {
+   "fieldname": "section_break_erpnext",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Bridge (optional, disabled by default)"
+  },
+  {
+   "fieldname": "erpnext_bridge_enabled",
+   "fieldtype": "Check",
+   "label": "Enable ERPNext Bridge",
+   "default": "0",
+   "description": "Mirror Farma items and stock moves into ERPNext (Item, Warehouse, Batch, Stock Entry). Safe to leave off; requires ERPNext v16."
+  },
+  {
+   "fieldname": "erpnext_company",
+   "fieldtype": "Data",
+   "label": "ERPNext Company",
+   "description": "Company used for warehouses and stock entries. Leave blank to use the only Company on the site."
+  },
+  {
+   "fieldname": "erpnext_item_group",
+   "fieldtype": "Data",
+   "label": "ERPNext Item Group",
+   "default": "Farma",
+   "description": "Item Group used for mirrored items. Created under 'All Item Groups' if missing; falls back to 'Products'."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Farma",
+ "name": "Farma Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 0,
+ "states": [],
+ "track_changes": 0,
+ "issingle": 1,
+ "icon": "setting"
+}

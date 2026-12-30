@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Farma">
+  <rect width="64" height="64" rx="16" fill="#16A34A"/>
+  <path d="M45.5 11.5c5.4 2 8.4 6.4 8 13-6.6.7-11.4-2.4-13.3-8.8 1.2-2 3.1-3.5 5.3-4.2Z" fill="#BBF7D0"/>
+  <rect x="17" y="15" width="9" height="37" rx="4" fill="#ffffff"/>
+  <rect x="17" y="15" width="25" height="9" rx="4" fill="#ffffff"/>
+  <rect x="17" y="28" width="20" height="9" rx="4" fill="#ffffff"/>
+</svg>

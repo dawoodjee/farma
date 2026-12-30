@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- White Farma "F" with a sprouting leaf on crop green. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M40,34 H68 V42 H48 V49 H61 V57 H48 V76 H40 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M65,30 C70,22 80,21 85,27 C80,35 70,36 65,30 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M63,33 C63,28 65,24 69,21 C70,25 69,30 66,33 Z" />
+</vector>

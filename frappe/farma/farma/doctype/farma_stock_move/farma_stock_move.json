@@ -1,0 +1,193 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "record_id",
+  "farm_id",
+  "item_id",
+  "item_name",
+  "delta",
+  "unit",
+  "date",
+  "reason",
+  "ref_type",
+  "ref_id",
+  "note",
+  "created_by",
+  "created_at",
+  "updated_at",
+  "section_break_erpnext",
+  "erpnext_stock_entry",
+  "erp_error",
+  "payload_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "read_only": 1,
+   "in_list_view": 0,
+   "description": "Human-readable summary shown in Desk list views (maintained automatically)."
+  },
+  {
+   "fieldname": "record_id",
+   "fieldtype": "Data",
+   "label": "Record ID",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "description": "Client-generated record id; also the Frappe document name."
+  },
+  {
+   "fieldname": "farm_id",
+   "fieldtype": "Link",
+   "label": "Farm",
+   "options": "Farma Farm",
+   "reqd": 1,
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item_id",
+   "fieldtype": "Data",
+   "label": "Item ID",
+   "reqd": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "delta",
+   "fieldtype": "Float",
+   "label": "Delta",
+   "precision": "6",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "description": "Local farm date (YYYY-MM-DD).",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Select",
+   "label": "Reason",
+   "options": "Opening\nPurchase\nFeed\nMix\nTreatment\nAdjustment\nReturn\nOther",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ref_type",
+   "fieldtype": "Data",
+   "label": "Ref Type"
+  },
+  {
+   "fieldname": "ref_id",
+   "fieldtype": "Data",
+   "label": "Ref ID"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Long Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "created_by",
+   "fieldtype": "Data",
+   "label": "Created By"
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Long Int",
+   "label": "Created At",
+   "read_only": 1,
+   "description": "Epoch milliseconds (UTC), set by the client. Desk edits bump it to the current time."
+  },
+  {
+   "fieldname": "updated_at",
+   "fieldtype": "Long Int",
+   "label": "Updated At",
+   "read_only": 1,
+   "description": "Epoch milliseconds (UTC), set by the client. Desk edits bump it to the current time.",
+   "search_index": 1
+  },
+  {
+   "fieldname": "section_break_erpnext",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Bridge (optional)"
+  },
+  {
+   "fieldname": "erpnext_stock_entry",
+   "fieldtype": "Data",
+   "label": "ERPNext Stock Entry",
+   "read_only": 1,
+   "description": "Submitted ERPNext Stock Entry mirrored by the optional bridge."
+  },
+  {
+   "fieldname": "erp_error",
+   "fieldtype": "Small Text",
+   "label": "ERPNext Bridge Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payload_json",
+   "fieldtype": "Long Text",
+   "label": "Sync Payload (JSON)",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Canonical contract payload returned by sync_pull (maintained automatically)."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Farma",
+ "name": "Farma Stock Move",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 0
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "date",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "field:record_id",
+ "naming_rule": "By fieldname",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "item_name,item_id,ref_id,note,created_by"
+}

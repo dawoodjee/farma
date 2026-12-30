@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" width="320" height="96" role="img" aria-label="Farma">
+  <rect width="320" height="96" rx="26" fill="#16A34A"/>
+  <path d="M262 20c8.6 3.2 13.2 10.2 12.6 20.6-10.4 1-17.9-3.8-20.9-13.9 1.9-3 4.9-5.5 8.3-6.7Z" fill="#BBF7D0"/>
+  <text x="152" y="64" text-anchor="middle" fill="#ffffff"
+        font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+        font-size="54" font-weight="800" letter-spacing="-1.6">Farma</text>
+</svg>

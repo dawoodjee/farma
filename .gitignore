@@ -1,0 +1,34 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+!docs/releases/**
+
+# Python / Frappe
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+
+# Local env
+.env
+.DS_Store
+
+.gradle-home/
+
+# Release signing material (never commit)
+android/release-signing.properties
+android/keystore/
+dist/
+
+.avd/
+.test-update/
+.kotlin/

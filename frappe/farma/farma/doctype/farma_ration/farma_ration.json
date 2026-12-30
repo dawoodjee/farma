@@ -1,0 +1,135 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "record_id",
+  "farm_id",
+  "ration_name",
+  "output_item_id",
+  "output_item_name",
+  "components_json",
+  "notes",
+  "created_at",
+  "updated_at",
+  "payload_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "read_only": 1,
+   "in_list_view": 0,
+   "description": "Human-readable summary shown in Desk list views (maintained automatically)."
+  },
+  {
+   "fieldname": "record_id",
+   "fieldtype": "Data",
+   "label": "Record ID",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "description": "Client-generated record id; also the Frappe document name."
+  },
+  {
+   "fieldname": "farm_id",
+   "fieldtype": "Link",
+   "label": "Farm",
+   "options": "Farma Farm",
+   "reqd": 1,
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ration_name",
+   "fieldtype": "Data",
+   "label": "Ration Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "output_item_id",
+   "fieldtype": "Data",
+   "label": "Output Item ID",
+   "reqd": 1
+  },
+  {
+   "fieldname": "output_item_name",
+   "fieldtype": "Data",
+   "label": "Output Item Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "components_json",
+   "fieldtype": "Long Text",
+   "label": "Components (JSON array)",
+   "read_only": 1,
+   "description": "Stored as JSON text; returned as an array in the sync payload."
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Long Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Long Int",
+   "label": "Created At",
+   "read_only": 1,
+   "description": "Epoch milliseconds (UTC), set by the client. Desk edits bump it to the current time."
+  },
+  {
+   "fieldname": "updated_at",
+   "fieldtype": "Long Int",
+   "label": "Updated At",
+   "read_only": 1,
+   "description": "Epoch milliseconds (UTC), set by the client. Desk edits bump it to the current time.",
+   "search_index": 1
+  },
+  {
+   "fieldname": "payload_json",
+   "fieldtype": "Long Text",
+   "label": "Sync Payload (JSON)",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Canonical contract payload returned by sync_pull (maintained automatically)."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Farma",
+ "name": "Farma Ration",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "updated_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "field:record_id",
+ "naming_rule": "By fieldname",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "ration_name,output_item_name,notes"
+}
