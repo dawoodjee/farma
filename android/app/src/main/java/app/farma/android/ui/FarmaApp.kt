@@ -1,157 +1,90 @@
 package app.farma.android.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.farma.android.FarmaStore
-import app.farma.android.data.Categories
 
+/**
+ * Root UI: first-run setup when there is no farm profile, otherwise the single daily-report
+ * page. Settings, Edit list and the update dialog are sheets/dialogs over that page — there
+ * are no tabs or other feature screens.
+ */
 @Composable
 fun FarmaApp(store: FarmaStore) {
-    if (!store.loaded) {
-        Box(Modifier.fillMaxSize().background(FarmaColors.Page), contentAlignment = Alignment.Center) {
-            FarmaWordmark()
-        }
-        return
-    }
-    val active = store.activeAccount
-    var addingAccount by rememberSaveable { mutableStateOf(false) }
+    val state = store.state
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showEditList by rememberSaveable { mutableStateOf(false) }
+    val profile = state.profile
 
-    if (active == null || addingAccount) {
-        OnboardingScreen(
-            store = store, canCancel = active != null,
-            onCancel = { addingAccount = false },
-            onFinished = { addingAccount = false }
-        )
-    } else {
-        MainContent(store, onAddAccount = { addingAccount = true })
+    // Starting over clears the profile; close any open sheet so the next farm starts clean.
+    LaunchedEffect(profile == null) {
+        if (profile == null) {
+            showSettings = false
+            showEditList = false
+        }
     }
-    store.updateInfo?.let { info ->
-        UpdateDialog(info = info, onDismiss = { store.dismissUpdate() })
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(FarmaColors.Page)
+    ) {
+        when {
+            !state.loaded -> LoadingScreen()
+            profile == null -> SetupScreen(store = store, state = state)
+            else -> ReportScreen(
+                store = store,
+                state = state,
+                onOpenSettings = { showSettings = true },
+                onOpenEditList = { showEditList = true },
+            )
+        }
+    }
+
+    if (profile != null) {
+        if (showSettings) SettingsSheet(store = store, state = state, onDismiss = { showSettings = false })
+        if (showEditList) EditListSheet(store = store, state = state, onDismiss = { showEditList = false })
+    }
+
+    state.updateInfo?.let { info ->
+        UpdateDialog(info = info, onDismiss = store::dismissUpdate)
     }
 }
 
 @Composable
-private fun MainContent(store: FarmaStore, onAddAccount: () -> Unit) {
-    var activeTab by rememberSaveable { mutableStateOf(MainTab.HOME.key) }
-    var sub by rememberSaveable { mutableStateOf<String?>(null) }
-    var subOrigin by rememberSaveable { mutableStateOf(MainTab.HOME.key) }
-    var modal by remember { mutableStateOf<FarmaModal?>(null) }
-
-    val currentSub = sub?.let { key -> SubScreen.entries.firstOrNull { it.name == key } }
-    val selectedKey = if (currentSub != null) subOrigin else activeTab
-
-    fun openSub(target: SubScreen, origin: String) {
-        modal = null
-        subOrigin = origin
-        sub = target.name
-    }
-
-    fun selectTab(key: String) {
-        modal = null
-        sub = null
-        activeTab = key
-    }
-
-    BackHandler(
-        enabled = modal != null || currentSub != null || activeTab != MainTab.HOME.key
+private fun LoadingScreen() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FarmaColors.Page)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        when {
-            modal != null -> modal = null
-            currentSub != null -> sub = null
-            activeTab != MainTab.HOME.key -> activeTab = MainTab.HOME.key
-        }
-    }
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = FarmaColors.Page,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = { FarmaBottomBar(selected = selectedKey, onSelect = ::selectTab) }
-    ) { inner ->
-        Box(Modifier.fillMaxSize().padding(inner)) {
-            if (currentSub == null) {
-                when (activeTab) {
-                    MainTab.HERD.key -> HerdScreen(store, onOpenModal = { modal = it })
-                    MainTab.FEED.key -> FeedScreen(store, onOpenModal = { modal = it })
-                    MainTab.STOCK.key -> StockScreen(store, onOpenModal = { modal = it })
-                    MainTab.MORE.key -> MoreScreen(
-                        store,
-                        onOpenSub = { target -> openSub(target, MainTab.MORE.key) },
-                        onOpenAccount = { modal = FarmaModal.AccountSheet }
-                    )
-                    else -> HomeScreen(
-                        store,
-                        onOpenTab = { target -> selectTab(target.key) },
-                        onOpenSub = { target -> openSub(target, MainTab.HOME.key) },
-                        onOpenModal = { modal = it },
-                        onOpenAccount = { modal = FarmaModal.AccountSheet }
-                    )
-                }
-            } else {
-                when (currentSub) {
-                    SubScreen.CALENDAR -> CalendarScreen(
-                        store, onBack = { sub = null }, onOpenModal = { modal = it },
-                        onOpenHealth = { sub = SubScreen.HEALTH.name }
-                    )
-                    SubScreen.HEALTH -> HealthScreen(
-                        store, onBack = { sub = null }, onOpenModal = { modal = it },
-                        onAddMedicine = { modal = FarmaModal.ItemSheet(null, Categories.MEDICINE) }
-                    )
-                    SubScreen.SAMPLES -> SamplesScreen(store, onBack = { sub = null }, onOpenModal = { modal = it })
-                    SubScreen.REPORTS -> ReportsScreen(store, onBack = { sub = null })
-                    SubScreen.SETTINGS -> SettingsScreen(
-                        store, onBack = { sub = null }, onOpenAccount = { modal = FarmaModal.AccountSheet }
-                    )
-                    null -> Unit
-                }
-            }
-        }
-    }
-
-    when (val m = modal) {
-        is FarmaModal.FeedNow -> FeedNowSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.CountEvent -> CountEventSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.Treatment -> TreatmentSheet(
-            store, m, onDismiss = { modal = null },
-            onAddMedicine = { modal = FarmaModal.ItemSheet(null, Categories.MEDICINE) }
+        Wordmark(fontSize = 32)
+        Spacer(Modifier.height(18.dp))
+        CircularProgressIndicator(
+            modifier = Modifier.size(28.dp),
+            color = FarmaColors.Green,
+            strokeWidth = 3.dp,
         )
-        FarmaModal.Sample -> SampleSheet(store, onDismiss = { modal = null })
-        is FarmaModal.Mix -> MixSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.EditRation -> RationEditorSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.ItemSheet -> ItemSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.AddLivestock -> AddLivestockSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.OperationSchedule -> OperationScheduleSheet(store, m, onDismiss = { modal = null })
-        is FarmaModal.OperationComplete -> OperationCompleteSheet(store, m, onDismiss = { modal = null })
-        FarmaModal.AccountSheet -> AccountSheet(
-            store,
-            onDismiss = { modal = null },
-            onSwitchAccount = { id ->
-                modal = null
-                store.switchAccount(id)
-                sub = null
-                subOrigin = MainTab.HOME.key
-                activeTab = MainTab.HOME.key
-            },
-            onAddAccount = { modal = null; onAddAccount() },
-            onOpenSettings = {
-                modal = null
-                subOrigin = activeTab
-                sub = SubScreen.SETTINGS.name
-            }
-        )
-        null -> Unit
     }
 }

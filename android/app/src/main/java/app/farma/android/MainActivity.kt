@@ -6,26 +6,34 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import app.farma.android.ui.FarmaApp
 import app.farma.android.ui.FarmaTheme
 
 class MainActivity : ComponentActivity() {
+    private lateinit var store: FarmaStore
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
+        store = FarmaStore(applicationContext)
+        store.start()
         setContent {
             FarmaTheme {
-                val store = remember { FarmaStore(applicationContext) }
-                LaunchedEffect(store) { store.load() }
-                DisposableEffect(store) { onDispose { store.close() } }
                 FarmaApp(store)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::store.isInitialized) store.onAppResume()
+    }
+
+    override fun onDestroy() {
+        if (::store.isInitialized) store.close()
+        super.onDestroy()
     }
 }

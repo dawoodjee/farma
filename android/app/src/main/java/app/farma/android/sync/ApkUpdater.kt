@@ -19,6 +19,7 @@ class UpdateException(message: String) : Exception(message)
 /**
  * Downloads a newer Farma APK, checks that it is signed with the same key as the installed
  * app, and hands it to Android's package installer. Android still asks the user to confirm.
+ * (Kept from v0.1; independent of the sync protocol.)
  */
 object ApkUpdater {
     suspend fun downloadAndVerify(

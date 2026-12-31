@@ -1,6 +1,6 @@
 package app.farma.android.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Crop green from the Fi project, with the warm, calm surfaces of Mii and Notes. */
+/** Calm crop-green on warm off-white, carried over from v0.1. Farma is deliberately light-only. */
 object FarmaColors {
     val Green = Color(0xFF16A34A)
     val GreenDark = Color(0xFF0F7A36)
@@ -37,53 +37,45 @@ object FarmaColors {
 }
 
 private val FarmaTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 36.sp,
-        lineHeight = 40.sp, letterSpacing = (-1.0).sp, color = FarmaColors.Ink
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 30.sp,
-        lineHeight = 35.sp, letterSpacing = (-0.8).sp, color = FarmaColors.Ink
-    ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 25.sp,
-        lineHeight = 30.sp, letterSpacing = (-0.5).sp, color = FarmaColors.Ink
+        lineHeight = 30.sp, letterSpacing = (-0.5).sp, color = FarmaColors.Ink,
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 20.sp,
-        lineHeight = 25.sp, letterSpacing = (-0.2).sp, color = FarmaColors.Ink
+        lineHeight = 25.sp, letterSpacing = (-0.2).sp, color = FarmaColors.Ink,
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-        lineHeight = 21.sp, color = FarmaColors.Ink
+        lineHeight = 21.sp, color = FarmaColors.Ink,
     ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 16.sp,
-        lineHeight = 23.sp, color = FarmaColors.Ink
+        lineHeight = 23.sp, color = FarmaColors.Ink,
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 14.sp,
-        lineHeight = 20.sp, color = FarmaColors.Quiet
+        lineHeight = 20.sp, color = FarmaColors.Quiet,
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-        lineHeight = 18.sp, color = FarmaColors.Ink
+        lineHeight = 18.sp, color = FarmaColors.Ink,
     ),
     labelMedium = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp,
-        lineHeight = 16.sp, color = FarmaColors.Quiet
-    )
+        lineHeight = 16.sp, color = FarmaColors.Quiet,
+    ),
 )
 
 private val FarmaShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
-private val FarmaColorsScheme = lightColorScheme(
+private val FarmaColorScheme = lightColorScheme(
     primary = FarmaColors.Green,
     onPrimary = Color.White,
     primaryContainer = FarmaColors.GreenSoft,
@@ -107,17 +99,15 @@ private val FarmaColorsScheme = lightColorScheme(
     surfaceContainerLow = FarmaColors.Page,
     surfaceContainer = FarmaColors.Card,
     surfaceContainerHigh = FarmaColors.Side,
-    surfaceContainerHighest = FarmaColors.Side
+    surfaceContainerHighest = FarmaColors.Side,
 )
 
 @Composable
 fun FarmaTheme(content: @Composable () -> Unit) {
-    // Farma is deliberately light-only for outdoor legibility and a consistent calm look.
-    @Suppress("UNUSED_VARIABLE") val dark = isSystemInDarkTheme()
     MaterialTheme(
-        colorScheme = FarmaColorsScheme,
+        colorScheme = FarmaColorScheme,
         typography = FarmaTypography,
         shapes = FarmaShapes,
-        content = content
+        content = content,
     )
 }

@@ -12,15 +12,23 @@ data class UpdateInfo(
     val versionCode: Int?,
     val apkUrl: String,
     val releaseUrl: String,
-    val notes: String
+    val notes: String,
 )
 
 data class UpdateCheck(val update: UpdateInfo?, val message: String)
 
 /**
- * Update sources, in order: an explicit manifest URL, the connected Frappe server's
- * farma.api.ping, then the built-in release manifest. A server ping can point at the
- * same release page/APK used by GitHub releases; self-hosters can host update.json.
+ * Update sources, in order (first newer version wins):
+ *
+ *  1. an optional custom `update.json` manifest URL (Settings -> advanced),
+ *  2. the connected Farma server's guest `farma.api.ping` (hosted by default; self-hosters
+ *     can point it at their own update.json / APK),
+ *  3. the built-in GitHub release manifest for `dawoodjee/farma`
+ *     (`releases/latest/download/update.json`, APK `farma-android.apk`).
+ *
+ * A release is offered when `version_code` is higher than the installed code, or (when no
+ * code is supplied) the semantic version is newer than the installed `versionName`.
+ * Signer verification happens later in [ApkUpdater] before install.
  */
 object UpdateChecker {
 
@@ -41,27 +49,27 @@ object UpdateChecker {
         return false
     }
 
-    private fun isNewer(candidateVersionName: String, candidateCode: Int, currentVersionName: String, currentCode: Int): Boolean {
-        return if (candidateCode > 0) candidateCode > currentCode else isNewerVersion(candidateVersionName, currentVersionName)
-    }
+    private fun isNewer(candidateVersionName: String, candidateCode: Int, currentVersionName: String, currentCode: Int): Boolean =
+        if (candidateCode > 0) candidateCode > currentCode else isNewerVersion(candidateVersionName, currentVersionName)
 
-    private fun fetchManifest(url: String): JSONObject? = try {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 15_000
-            instanceFollowRedirects = true
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "Farma-Android/${BuildConfig.VERSION_NAME}")
-        }
-        try {
-            if (conn.responseCode !in 200..299) null
-            else conn.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+    private fun fetchManifest(url: String): JSONObject? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            conn = c
+            c.requestMethod = "GET"
+            c.connectTimeout = 12_000
+            c.readTimeout = 15_000
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("Accept", "application/json")
+            c.setRequestProperty("User-Agent", "Farma-Android/${BuildConfig.VERSION_NAME}")
+            if (c.responseCode !in 200..299) null
+            else c.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        } catch (_: Exception) {
+            null
         } finally {
-            conn.disconnect()
+            conn?.disconnect()
         }
-    } catch (_: Exception) {
-        null
     }
 
     private fun infoFromManifest(o: JSONObject): UpdateInfo {
@@ -72,31 +80,72 @@ object UpdateChecker {
             versionCode = code.takeIf { it > 0 },
             apkUrl = o.optString("apk_url", "").ifBlank { BuildConfig.DEFAULT_APK_URL },
             releaseUrl = o.optString("release_url", o.optString("release_page", "")).ifBlank { BuildConfig.DEFAULT_UPDATE_PAGE },
-            notes = o.optString("release_notes", o.optString("notes", "")).ifBlank { "A newer version of Farma is ready." }
+            notes = o.optString("release_notes", o.optString("notes", "")).ifBlank { "A newer version of Farma is ready." },
         )
     }
 
+    private data class PingInfo(
+        val version: String,
+        val releaseUrl: String,
+        val apkUrl: String,
+        val releaseNotes: String,
+        val versionCode: Int,
+    )
+
+    /** Guest ping against the current server (hosted Farma or a self-hosted override). */
+    private fun pingServer(rawServerUrl: String): PingInfo? {
+        val base = FarmaUrls.normalize(rawServerUrl)
+        if (base.isEmpty()) return null
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = URL("$base/api/method/farma.api.ping").openConnection() as HttpURLConnection
+            conn = c
+            c.requestMethod = "GET"
+            c.connectTimeout = 12_000
+            c.readTimeout = 15_000
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("Accept", "application/json")
+            c.setRequestProperty("User-Agent", "Farma-Android/${BuildConfig.VERSION_NAME}")
+            if (c.responseCode !in 200..299) {
+                null
+            } else {
+                val root = JSONObject(c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                val msg = root.optJSONObject("message")
+                val version = msg?.optString("version", "")?.trim().orEmpty()
+                if (msg == null || version.isEmpty()) {
+                    null
+                } else {
+                    PingInfo(
+                        version = version,
+                        releaseUrl = msg.optString("release_url", "").trim(),
+                        apkUrl = msg.optString("apk_url", "").trim(),
+                        releaseNotes = msg.optString("release_notes", "").trim(),
+                        versionCode = msg.optInt("version_code", 0),
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     /**
-     * @param serverUrl connected Frappe site (optional)
-     * @param manifestOverride optional custom update.json URL stored in app settings
-     * @param allowServerFallback true for the user-invoked check; auto checks use it too
+     * @param serverUrl effective server (hosted Farma or self-hosted override)
+     * @param manifestOverride optional custom update.json URL from Settings (blank = none)
      */
     suspend fun check(
         serverUrl: String?,
-        apiKey: String = "",
-        apiSecret: String = "",
         manifestOverride: String = "",
         currentVersionName: String = BuildConfig.VERSION_NAME,
         currentVersionCode: Int = BuildConfig.VERSION_CODE,
-        allowServerFallback: Boolean = true
     ): UpdateCheck = withContext(Dispatchers.IO) {
         val currentName = currentVersionName.removeSuffix("-test")
-        val sourcesTried = ArrayList<String>()
+        val override = manifestOverride.trim()
         var reachable = false
 
-        val override = manifestOverride.trim()
         if (override.isNotEmpty()) {
-            sourcesTried += "custom manifest"
             val manifest = fetchManifest(override)
             if (manifest != null) {
                 reachable = true
@@ -107,29 +156,26 @@ object UpdateChecker {
             }
         }
 
-        if (allowServerFallback && !serverUrl.isNullOrBlank()) {
-            sourcesTried += "server"
-            val normalized = FrappeUrls.normalize(serverUrl)
-            val client = FrappeClient(normalized, apiKey, apiSecret)
-            val ping = client.ping()
+        if (!serverUrl.isNullOrBlank()) {
+            val ping = pingServer(serverUrl)
             if (ping != null) {
                 reachable = true
                 if (ping.version.isNotBlank() && isNewer(ping.version, ping.versionCode, currentName, currentVersionCode)) {
                     return@withContext UpdateCheck(
                         UpdateInfo(
-                            versionName = ping.version.removePrefix("v"), versionCode = ping.versionCode.takeIf { it > 0 },
+                            versionName = ping.version.removePrefix("v"),
+                            versionCode = ping.versionCode.takeIf { it > 0 },
                             apkUrl = ping.apkUrl.ifBlank { BuildConfig.DEFAULT_APK_URL },
                             releaseUrl = ping.releaseUrl.ifBlank { BuildConfig.DEFAULT_UPDATE_PAGE },
-                            notes = ping.releaseNotes.ifBlank { "A newer version of Farma is ready." }
+                            notes = ping.releaseNotes.ifBlank { "A newer version of Farma is ready." },
                         ),
-                        "Update available"
+                        "Update available",
                     )
                 }
             }
         }
 
-        if (override.isEmpty() || override != BuildConfig.DEFAULT_UPDATE_MANIFEST) {
-            sourcesTried += "release manifest"
+        if (override != BuildConfig.DEFAULT_UPDATE_MANIFEST) {
             val manifest = fetchManifest(BuildConfig.DEFAULT_UPDATE_MANIFEST)
             if (manifest != null) {
                 reachable = true
@@ -140,7 +186,7 @@ object UpdateChecker {
             }
         }
 
-        if (reachable) UpdateCheck(null, "You're on the latest version (${currentName}).")
+        if (reachable) UpdateCheck(null, "You're on the latest version ($currentName).")
         else UpdateCheck(null, "Could not reach an update source. Check your connection, or ask your farm lead for the new APK.")
     }
 }
